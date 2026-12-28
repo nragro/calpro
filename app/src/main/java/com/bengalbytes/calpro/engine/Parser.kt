@@ -4,6 +4,7 @@ class Parser(private val tokens: List<Token>) {
     private var pos = 0
 
     private fun peek(): Token = if (pos < tokens.size) tokens[pos] else Token.EOF
+    private fun peekNext(): Token = if (pos + 1 < tokens.size) tokens[pos + 1] else Token.EOF
     private fun advance(): Token = if (pos < tokens.size) tokens[pos++] else Token.EOF
 
     fun parse(): ExpressionNode {
@@ -12,9 +13,18 @@ class Parser(private val tokens: List<Token>) {
         if (current is Token.Operator && current.symbol == "=" && expr is ExpressionNode.IdentifierNode) {
             advance()
             val right = parseExpression(0)
+            expectEnd()
             return ExpressionNode.AssignmentNode(expr.name, right)
         }
+        expectEnd()
         return expr
+    }
+
+    private fun expectEnd() {
+        val current = peek()
+        if (current !is Token.EOF) {
+            throw CalError.ParseError("Unexpected trailing input near '$current'")
+        }
     }
 
     private fun parseExpression(minPrecedence: Int): ExpressionNode {
@@ -50,6 +60,16 @@ class Parser(private val tokens: List<Token>) {
                 continue
             }
 
+            // Postfix percent: "%" divides by 100 when it is NOT followed by an
+            // operand. When followed by a number, identifier or "(" it is the
+            // binary modulo operator instead (e.g. "10 % 3" = 1, "50%" = 0.5).
+            if (token is Token.Operator && token.symbol == "%" && isPostfixPercent()) {
+                if (minPrecedence > 7) break
+                advance()
+                left = ExpressionNode.UnaryOperationNode("%", left, isPostfix = true)
+                continue
+            }
+
             // Binary operators
             val prec = getBinaryPrecedence(token)
             if (prec <= minPrecedence) {
@@ -74,6 +94,16 @@ class Parser(private val tokens: List<Token>) {
         }
 
         return left
+    }
+
+    /** "%" is postfix percent unless the token after it starts an operand (modulo). */
+    private fun isPostfixPercent(): Boolean {
+        return when (val next = peekNext()) {
+            is Token.NumberToken -> false
+            is Token.Identifier -> false
+            is Token.Operator -> next.symbol != "("
+            else -> true
+        }
     }
 
     private fun canBeImplicitMultiplication(left: ExpressionNode, nextToken: Token): Boolean {
@@ -112,12 +142,25 @@ class Parser(private val tokens: List<Token>) {
                 val next = peek()
                 if (next is Token.Operator && next.symbol == "(") {
                     advance() // consume '('
-                    val arg = parseExpression(0)
-                    val close = advance()
-                    if (close !is Token.Operator || close.symbol != ")") {
-                        throw CalError.ParseError("Expected ')' after function argument")
+                    val arguments = mutableListOf<ExpressionNode>()
+                    if (peek() is Token.Operator && (peek() as Token.Operator).symbol == ")") {
+                        advance() // consume ')'
+                        return ExpressionNode.FunctionCallNode(token.name, arguments)
                     }
-                    ExpressionNode.FunctionCallNode(token.name, arg)
+                    while (true) {
+                        arguments.add(parseExpression(0))
+                        val sep = peek()
+                        if (sep is Token.Comma) {
+                            advance()
+                            continue
+                        }
+                        if (sep is Token.Operator && sep.symbol == ")") {
+                            advance()
+                            break
+                        }
+                        throw CalError.ParseError("Expected ',' or ')' in function '${token.name}'")
+                    }
+                    ExpressionNode.FunctionCallNode(token.name, arguments)
                 } else {
                     val unit = UnitsRegistry.find(token.name)
                     if (unit != null) {

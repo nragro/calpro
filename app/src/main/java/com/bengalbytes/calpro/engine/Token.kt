@@ -7,5 +7,6 @@ sealed interface Token {
     data class Identifier(val name: String) : Token
     data class Operator(val symbol: String) : Token
     data class Keyword(val name: String) : Token
+    object Comma : Token
     object EOF : Token
 }

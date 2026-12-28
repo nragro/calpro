@@ -21,12 +21,15 @@
 * **Pratt-Parsed Math Engine:** Pure Kotlin engine with 34-digit precision (`BigDecimal`), exact rational fractions (`Rational`), and safety execution budgets.
 * **Interactive Expression Cursor:** Tap anywhere on the expression display to position the cursor and edit numbers or operators without soft-keyboard overlays.
 * **Units & Dimensional Analysis:** Converts Length, Mass, Volume, Area, Speed, Time, Temperature, and Data Size. Prevents mismatched additions (e.g. `5 kg + 3 m`).
+* **Percent that behaves like a phone calculator:** `50%` = 0.5, `15% of 200` = 30, `200 * 10%` = 20, `200 + 10%` = 220, `200 − 10%` = 180 — while `10 % 3` and `10 mod 3` still give the remainder 1.
+* **Real calculator notation:** scientific notation (`1.5e3`), fractional powers (`27 ^ (1/3)`), thousand separators (`1,000 + 2`), `π`, and functions `sin cos tan asin acos atan sqrt cbrt ln log log2 exp abs floor ceil round min max pow`.
+* **Bangladesh land units built in:** `1 bigha in katha` = 20 katha, `1 decimal in sqft` = 435.6 sq ft, plus maund / seer / quintal weights.
 
-### 2. 💡 Problem-First Solve Hub (12 Core Tools)
+### 2. 💡 Problem-First Solve Hub (13 Core Tools)
 * 💰 **Money & Bills:** Split & Settle, Check a Bill, Real Cost, Offer Compare.
 * 🛍️ **Shopping & Deals:** Which Pack is Cheaper?, Foreign Travel Price, Discount Stack.
-* ⚡ **Utilities & Fuel:** Utility Meter, Trip Fuel Cost.
-* 📅 **Dates & Math:** Working Days Counter, Savings Goal, Percentage Truth.
+* ⚡ **Utilities & Fuel:** Utility Meter, Trip Fuel Cost, Unit Converter (length, weight, volume, speed, time, data, temperature and **katha / bigha / decimal** land units with a Bangladesh land cheat sheet).
+* 📅 **Dates & Math:** Working Days Counter (pick any two dates, US / UK / Bangladesh / weekends-only calendars, public holidays calculated for any year), Savings Goal, Percentage Truth.
 
 ### 3. 🌾 Cal Pro Farm (Agriculture Suite)
 * 🌱 **Field Area:** GPS boundary walking or manual area calculation.
@@ -39,10 +42,16 @@
 * 📈 **Yield & Margin:** Maize yield, grain bin capacity & gross margin per ha.
 * 📓 **Farm Logbook:** Dated operation record keeping per field.
 
-### 4. 📋 Due & Money Tasks
+### 4. 🎛️ Modern Material 3 UX
+* Calculator-first layout with a live result preview, ANS / % / π / x² / convert quick keys, tabular figures, swipe-to-edit and tap-to-reuse tape rows.
+* Solve Hub with search, category filter chips and an empty state that offers to clear filters.
+* Every detail screen has a real Material back arrow with an accessibility label (no text arrows).
+* Six themes (Graphite, Paper, Mint, Terminal, Midnight, Dynamic) with matching contrast.
+
+### 5. 📋 Due & Money Tasks
 * Tasks with amount, currency, due date, category badges, and pending money due totals.
 
-### 5. 📱 Android Native Home Screen Widgets (Glance)
+### 6. 📱 Android Native Home Screen Widgets (Glance)
 * **Last History Widget:** Displays recent calculations and latest result.
 * **ToDo Tasks Widget:** Displays open due & money tasks with category icons and amounts.
 

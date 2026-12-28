@@ -1,17 +1,23 @@
 package com.bengalbytes.calpro.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -37,6 +43,7 @@ object SolutionRegistry {
 
         SolutionTile("utility_meter", "Utility bill too high?", "Tiered rate consumption math", "Utilities & Fuel", "⚡", "solve_utility_meter"),
         SolutionTile("trip_fuel", "What will fuel cost?", "Distance, efficiency & price", "Utilities & Fuel", "⛽", "solve_trip_fuel"),
+        SolutionTile("units", "Convert any unit?", "Length, weight, land (katha/bigha) & more", "Utilities & Fuel", "📐", "solve_units"),
 
         SolutionTile("working_days", "How many working days?", "Skips weekends & holidays", "Dates & Math", "📅", "solve_working_days"),
         SolutionTile("savings_goal", "How much to save?", "Target savings & compound returns", "Dates & Math", "📈", "solve_savings_goal"),
@@ -53,6 +60,8 @@ object SolutionRegistry {
         SolutionTile("farm_yield_margin", "What could this field produce?", "Yield estimate, bin capacity & margin", "🌾 Farm & Agriculture", "📈", "solve_farm_yield_margin"),
         SolutionTile("farm_logbook", "What did we apply, and when?", "Field operation history logbook", "🌾 Farm & Agriculture", "📓", "solve_farm_logbook")
     )
+
+    val categories: List<String> = tiles.map { it.category }.distinct()
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -62,13 +71,17 @@ fun SolveScreen(
     modifier: Modifier = Modifier
 ) {
     var searchQuery by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf<String?>(null) }
 
-    val filteredTiles = remember(searchQuery) {
-        if (searchQuery.isBlank()) SolutionRegistry.tiles
-        else SolutionRegistry.tiles.filter {
-            it.question.contains(searchQuery, ignoreCase = true) ||
-                    it.subtitle.contains(searchQuery, ignoreCase = true) ||
-                    it.category.contains(searchQuery, ignoreCase = true)
+    val filteredTiles = remember(searchQuery, selectedCategory) {
+        SolutionRegistry.tiles.filter { tile ->
+            val inCategory = selectedCategory == null || tile.category == selectedCategory
+            val matches = searchQuery.isBlank() ||
+                    tile.question.contains(searchQuery, ignoreCase = true) ||
+                    tile.subtitle.contains(searchQuery, ignoreCase = true) ||
+                    tile.category.contains(searchQuery, ignoreCase = true) ||
+                    tile.id.replace("_", " ").contains(searchQuery, ignoreCase = true)
+            inCategory && matches
         }
     }
 
@@ -82,32 +95,104 @@ fun SolveScreen(
             .padding(16.dp)
     ) {
         Text("Solve the number", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text("Answers you can check for daily financial, date & farm questions.", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            "Answers you can check for daily financial, date & farm questions.",
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
 
         Spacer(Modifier.height(12.dp))
 
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
-            label = { Text("Search solutions...") },
+            label = { Text("Search solutions…") },
+            placeholder = { Text("split, katha, fuel, working days") },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            trailingIcon = {
+                if (searchQuery.isNotEmpty()) {
+                    IconButton(onClick = { searchQuery = "" }) {
+                        Icon(Icons.Default.Clear, contentDescription = "Clear search")
+                    }
+                }
+            },
+            singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilterChip(
+                selected = selectedCategory == null,
+                onClick = { selectedCategory = null },
+                label = { Text("All ${SolutionRegistry.tiles.size}") }
+            )
+            SolutionRegistry.categories.forEach { category ->
+                FilterChip(
+                    selected = selectedCategory == category,
+                    onClick = {
+                        selectedCategory = if (selectedCategory == category) null else category
+                    },
+                    label = { Text(category) }
+                )
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
 
         LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize()
         ) {
+            if (filteredTiles.isEmpty()) {
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text("No solution matches “$searchQuery”", fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "Try a shorter word, or clear the filters.",
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        TextButton(onClick = {
+                            searchQuery = ""
+                            selectedCategory = null
+                        }) {
+                            Text("Clear search & filters")
+                        }
+                    }
+                }
+            }
+
             categories.forEach { (categoryName, tilesList) ->
                 item {
-                    Text(
-                        text = categoryName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = categoryName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "${tilesList.size}",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
 
                 items(tilesList) { tile ->
@@ -121,25 +206,41 @@ fun SolveScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(16.dp),
+                                .padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(tile.icon, fontSize = 28.sp)
-                            Spacer(Modifier.width(16.dp))
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surface,
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(tile.icon, fontSize = 22.sp)
+                                }
+                            }
+                            Spacer(Modifier.width(14.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = tile.question,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
                                     text = tile.subtitle,
                                     fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Text("→", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
                     }
                 }

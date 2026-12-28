@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.NavHost
@@ -64,6 +65,10 @@ fun CalProRootScreen(
     onDeleteAllData: () -> Unit
 ) {
     val navController = rememberNavController()
+
+    // Kept above the NavHost so a typed expression survives tab switches.
+    var calculatorValue by remember { mutableStateOf(TextFieldValue("")) }
+    var calculatorMode by remember { mutableStateOf("Basic") }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
@@ -140,7 +145,11 @@ fun CalProRootScreen(
             composable(Screen.Calculate.route) {
                 CalculateScreen(
                     tapeEntries = tapeEntries,
-                    onSaveTapeEntry = onSaveTapeEntry
+                    onSaveTapeEntry = onSaveTapeEntry,
+                    textFieldValue = calculatorValue,
+                    onTextFieldValueChange = { calculatorValue = it },
+                    selectedMode = calculatorMode,
+                    onSelectedModeChange = { calculatorMode = it }
                 )
             }
 
@@ -195,6 +204,7 @@ fun CalProRootScreen(
             composable("solve_offer_compare") { OfferCompareSolution(onNavigateBack = { navController.popBackStack() }) }
             composable("solve_working_days") { WorkingDaysSolution(onNavigateBack = { navController.popBackStack() }) }
             composable("solve_trip_fuel") { TripFuelSolution(onNavigateBack = { navController.popBackStack() }) }
+            composable("solve_units") { UnitConverterSolution(onNavigateBack = { navController.popBackStack() }) }
             composable("solve_savings_goal") { SavingsGoalSolution(onNavigateBack = { navController.popBackStack() }) }
             composable("solve_percent_truth") { PercentTruthSolution(onNavigateBack = { navController.popBackStack() }) }
 
