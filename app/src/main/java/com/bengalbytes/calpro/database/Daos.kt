@@ -80,3 +80,33 @@ interface SavedSolutionDao {
     @Delete
     suspend fun delete(solution: SavedSolutionEntity)
 }
+
+@Dao
+interface FieldProfileDao {
+    @Query("SELECT * FROM field_profiles ORDER BY name ASC")
+    fun getAllFields(): Flow<List<FieldProfileEntity>>
+
+    @Query("SELECT * FROM field_profiles WHERE id = :id")
+    suspend fun getFieldById(id: Long): FieldProfileEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(field: FieldProfileEntity): Long
+
+    @Delete
+    suspend fun delete(field: FieldProfileEntity)
+}
+
+@Dao
+interface FarmLogDao {
+    @Query("SELECT * FROM farm_log_entries ORDER BY timestamp DESC")
+    fun getAllLogEntries(): Flow<List<FarmLogEntity>>
+
+    @Query("SELECT * FROM farm_log_entries WHERE fieldId = :fieldId ORDER BY timestamp DESC")
+    fun getLogsForField(fieldId: Long): Flow<List<FarmLogEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(log: FarmLogEntity): Long
+
+    @Delete
+    suspend fun delete(log: FarmLogEntity)
+}

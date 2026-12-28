@@ -10,9 +10,11 @@ import androidx.room.RoomDatabase
         TapeEntryEntity::class,
         TaskEntity::class,
         CurrencyRateEntity::class,
-        SavedSolutionEntity::class
+        SavedSolutionEntity::class,
+        FieldProfileEntity::class,
+        FarmLogEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class CalProDatabase : RoomDatabase() {
@@ -20,6 +22,8 @@ abstract class CalProDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
     abstract fun currencyRateDao(): CurrencyRateDao
     abstract fun savedSolutionDao(): SavedSolutionDao
+    abstract fun fieldProfileDao(): FieldProfileDao
+    abstract fun farmLogDao(): FarmLogDao
 
     companion object {
         @Volatile

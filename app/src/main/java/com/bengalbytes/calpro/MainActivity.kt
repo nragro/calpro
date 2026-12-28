@@ -21,6 +21,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import com.bengalbytes.calpro.database.FieldProfileEntity
 import com.bengalbytes.calpro.database.TapeEntryEntity
 import com.bengalbytes.calpro.database.TaskEntity
 import com.bengalbytes.calpro.datastore.UserSettings
@@ -64,6 +65,12 @@ class MainActivity : FragmentActivity() {
             emptyList()
         )
 
+        val farmLogsFlow = container.database.farmLogDao().getAllLogEntries().stateIn(
+            lifecycleScope,
+            SharingStarted.Eagerly,
+            emptyList()
+        )
+
         splashScreen.setKeepOnScreenCondition { false }
 
         splashScreen.setOnExitAnimationListener { splashView ->
@@ -80,6 +87,7 @@ class MainActivity : FragmentActivity() {
             val userSettings by settingsFlow.collectAsState()
             val tapeEntries by tapeEntriesFlow.collectAsState()
             val tasks by tasksFlow.collectAsState()
+            val farmLogs by farmLogsFlow.collectAsState()
 
             var isUnlocked by remember(userSettings.appLockEnabled) {
                 mutableStateOf(!userSettings.appLockEnabled)
@@ -187,6 +195,7 @@ class MainActivity : FragmentActivity() {
                                 userSettings = userSettings,
                                 tapeEntries = tapeEntries,
                                 tasks = tasks,
+                                farmLogs = farmLogs,
                                 onSaveTapeEntry = { expr, res ->
                                     lifecycleScope.launch {
                                         container.database.tapeEntryDao().insert(
@@ -225,6 +234,23 @@ class MainActivity : FragmentActivity() {
                                 onDeleteTask = { task ->
                                     lifecycleScope.launch {
                                         container.database.taskDao().delete(task)
+                                    }
+                                },
+                                onSaveFieldProfile = { name, ha, crop ->
+                                    lifecycleScope.launch {
+                                        container.database.fieldProfileDao().insert(
+                                            FieldProfileEntity(name = name, areaHectares = ha, crop = crop)
+                                        )
+                                    }
+                                },
+                                onAddFarmLog = { log ->
+                                    lifecycleScope.launch {
+                                        container.database.farmLogDao().insert(log)
+                                    }
+                                },
+                                onDeleteFarmLog = { log ->
+                                    lifecycleScope.launch {
+                                        container.database.farmLogDao().delete(log)
                                     }
                                 },
                                 onUpdateTheme = { theme ->

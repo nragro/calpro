@@ -53,3 +53,28 @@ data class SavedSolutionEntity(
     val resultJson: String,
     val timestamp: Long = System.currentTimeMillis()
 )
+
+@Entity(tableName = "field_profiles")
+data class FieldProfileEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val areaHectares: Double,
+    val crop: String = "General Crop",
+    val notes: String = "",
+    val boundaryJson: String = "",
+    val timestamp: Long = System.currentTimeMillis()
+)
+
+@Entity(
+    tableName = "farm_log_entries",
+    indices = [Index("timestamp"), Index("fieldId")]
+)
+data class FarmLogEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val fieldId: Long = 0,
+    val fieldName: String,
+    val category: String, // Seed, Fertilizer, Spray, Irrigation, Harvest
+    val title: String,
+    val details: String,
+    val timestamp: Long = System.currentTimeMillis()
+)

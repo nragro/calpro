@@ -40,7 +40,18 @@ object SolutionRegistry {
 
         SolutionTile("working_days", "How many working days?", "Skips weekends & holidays", "Dates & Math", "📅", "solve_working_days"),
         SolutionTile("savings_goal", "How much to save?", "Target savings & compound returns", "Dates & Math", "📈", "solve_savings_goal"),
-        SolutionTile("percent_truth", "Percentage right?", "Base-aware % increase / decrease", "Dates & Math", "🧮", "solve_percent_truth")
+        SolutionTile("percent_truth", "Percentage right?", "Base-aware % increase / decrease", "Dates & Math", "🧮", "solve_percent_truth"),
+
+        // 🌾 Cal Pro Farm & Agriculture Tools
+        SolutionTile("farm_field_area", "How big is this field?", "Field profile & area calculation", "🌾 Farm & Agriculture", "🌱", "solve_farm_field_area"),
+        SolutionTile("farm_seed_rate", "How much seed do I buy?", "Plants/m², TKW, germination & purity", "🌾 Farm & Agriculture", "🌾", "solve_farm_seed_rate"),
+        SolutionTile("farm_fertilizer", "How much fertilizer to order?", "Nutrient needs, products & bags to buy", "🌾 Farm & Agriculture", "🧪", "solve_farm_fertilizer"),
+        SolutionTile("farm_spray", "How much product per tank?", "Rate/ha scaled to spray tank size", "🌾 Farm & Agriculture", "🚜", "solve_farm_spray"),
+        SolutionTile("farm_irrigation", "How much water this period?", "Reference ET₀ & gross water volume", "🌾 Farm & Agriculture", "💧", "solve_farm_irrigation"),
+        SolutionTile("farm_gdd", "How far along is the crop?", "Daily thermal growing degree days", "🌾 Farm & Agriculture", "☀️", "solve_farm_gdd"),
+        SolutionTile("farm_safe_harvest", "When can I harvest after spraying?", "Pre-harvest interval safe date", "🌾 Farm & Agriculture", "🛡️", "solve_farm_safe_harvest"),
+        SolutionTile("farm_yield_margin", "What could this field produce?", "Yield estimate, bin capacity & margin", "🌾 Farm & Agriculture", "📈", "solve_farm_yield_margin"),
+        SolutionTile("farm_logbook", "What did we apply, and when?", "Field operation history logbook", "🌾 Farm & Agriculture", "📓", "solve_farm_logbook")
     )
 }
 
@@ -71,7 +82,7 @@ fun SolveScreen(
             .padding(16.dp)
     ) {
         Text("Solve the number", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text("Answers you can check for daily financial & date questions.", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Answers you can check for daily financial, date & farm questions.", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         Spacer(Modifier.height(12.dp))
 

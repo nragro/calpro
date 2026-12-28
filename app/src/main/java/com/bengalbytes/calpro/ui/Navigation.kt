@@ -18,12 +18,15 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.bengalbytes.calpro.database.FarmLogEntity
+import com.bengalbytes.calpro.database.FieldProfileEntity
 import com.bengalbytes.calpro.database.TapeEntryEntity
 import com.bengalbytes.calpro.database.TaskEntity
 import com.bengalbytes.calpro.datastore.ThemeMode
 import com.bengalbytes.calpro.datastore.UserSettings
 import com.bengalbytes.calpro.design.BrandMint
 import com.bengalbytes.calpro.design.CalProLogoMark
+import com.bengalbytes.calpro.ui.farm.*
 import com.bengalbytes.calpro.ui.solutions.*
 
 sealed class Screen(val route: String, val title: String, val icon: ImageVector) {
@@ -39,6 +42,7 @@ fun CalProRootScreen(
     userSettings: UserSettings,
     tapeEntries: List<TapeEntryEntity>,
     tasks: List<TaskEntity>,
+    farmLogs: List<FarmLogEntity>,
     onSaveTapeEntry: (String, String) -> Unit,
     onTogglePin: (TapeEntryEntity) -> Unit,
     onDeleteTapeEntry: (TapeEntryEntity) -> Unit,
@@ -46,6 +50,9 @@ fun CalProRootScreen(
     onAddTask: (TaskEntity) -> Unit,
     onToggleTaskStatus: (TaskEntity) -> Unit,
     onDeleteTask: (TaskEntity) -> Unit,
+    onSaveFieldProfile: (String, Double, String) -> Unit,
+    onAddFarmLog: (FarmLogEntity) -> Unit,
+    onDeleteFarmLog: (FarmLogEntity) -> Unit,
     onUpdateTheme: (ThemeMode) -> Unit,
     onUpdateCurrency: (String) -> Unit,
     onToggleAppLock: (Boolean) -> Unit,
@@ -177,7 +184,7 @@ fun CalProRootScreen(
                 )
             }
 
-            // All 12 Solution Routes
+            // General Solution Routes
             composable("solve_split") { SplitAndSettleSolution(onNavigateBack = { navController.popBackStack() }) }
             composable("solve_check_bill") { BillCheckSolution(onNavigateBack = { navController.popBackStack() }) }
             composable("solve_unit_price") { UnitPriceSolution(onNavigateBack = { navController.popBackStack() }) }
@@ -190,6 +197,29 @@ fun CalProRootScreen(
             composable("solve_trip_fuel") { TripFuelSolution(onNavigateBack = { navController.popBackStack() }) }
             composable("solve_savings_goal") { SavingsGoalSolution(onNavigateBack = { navController.popBackStack() }) }
             composable("solve_percent_truth") { PercentTruthSolution(onNavigateBack = { navController.popBackStack() }) }
+
+            // 🌾 Cal Pro Farm Solution Routes
+            composable("solve_farm_field_area") {
+                FieldAreaSolution(
+                    onSaveField = onSaveFieldProfile,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+            composable("solve_farm_seed_rate") { SeedRateSolution(onNavigateBack = { navController.popBackStack() }) }
+            composable("solve_farm_fertilizer") { FertilizerSolution(onNavigateBack = { navController.popBackStack() }) }
+            composable("solve_farm_spray") { SprayMixSolution(onNavigateBack = { navController.popBackStack() }) }
+            composable("solve_farm_irrigation") { IrrigationSolution(onNavigateBack = { navController.popBackStack() }) }
+            composable("solve_farm_gdd") { GddSolution(onNavigateBack = { navController.popBackStack() }) }
+            composable("solve_farm_safe_harvest") { SafeHarvestSolution(onNavigateBack = { navController.popBackStack() }) }
+            composable("solve_farm_yield_margin") { YieldAndMarginSolution(onNavigateBack = { navController.popBackStack() }) }
+            composable("solve_farm_logbook") {
+                FarmLogbookSolution(
+                    logs = farmLogs,
+                    onAddLog = onAddFarmLog,
+                    onDeleteLog = onDeleteFarmLog,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
         }
     }
 }
