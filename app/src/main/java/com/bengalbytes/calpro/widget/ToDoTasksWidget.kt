@@ -43,7 +43,7 @@ class ToDoTasksWidget : GlanceAppWidget() {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Cal Pro • Tasks Due (${openTasks.size})",
+                            text = "Cal Pro • Farm Tasks (${openTasks.size})",
                             style = TextStyle(
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
@@ -56,16 +56,18 @@ class ToDoTasksWidget : GlanceAppWidget() {
 
                     if (openTasks.isEmpty()) {
                         Text(
-                            text = "All tasks completed! 🎉",
+                            text = "All farm operations completed! 🎉",
                             style = TextStyle(fontSize = 13.sp, color = GlanceTheme.colors.onSurfaceVariant)
                         )
                     } else {
                         openTasks.take(3).forEach { task ->
                             val icon = when (task.category.uppercase()) {
-                                "BILL" -> "💳"
-                                "PAYMENT" -> "💸"
-                                "RENEWAL" -> "🔄"
-                                "WARRANTY" -> "🛡️"
+                                "FIELD_OP" -> "🚜"
+                                "SPRAY_PHI" -> "🛡️"
+                                "FERTILIZER" -> "🧪"
+                                "HARVEST" -> "🌾"
+                                "FARM_BILL" -> "💳"
+                                "EQUIPMENT" -> "🔧"
                                 else -> "📋"
                             }
                             Row(

@@ -23,28 +23,45 @@ import java.math.RoundingMode
 import java.time.LocalDate
 
 object SmartAddParser {
-    data class ParsedTask(val title: String, val amount: String?, val dueDate: String?)
+    data class ParsedTask(val title: String, val amount: String?, val dueDate: String?, val category: String)
 
     fun parse(input: String): ParsedTask {
         val tokens = input.split(" ")
         var amount: String? = null
         var dueDate: String? = null
+        var category = "FIELD_OP"
         val titleWords = mutableListOf<String>()
 
         tokens.forEach { token ->
+            val lower = token.lowercase()
             val num = token.replace(",", "").toBigDecimalOrNull()
             if (num != null && amount == null) {
                 amount = num.toPlainString()
-            } else if (token.lowercase() == "today") {
+            } else if (lower == "today") {
                 dueDate = LocalDate.now().toString()
-            } else if (token.lowercase() == "tomorrow") {
+            } else if (lower == "tomorrow") {
                 dueDate = LocalDate.now().plusDays(1).toString()
+            } else if (lower.contains("spray") || lower.contains("phi") || lower.contains("pesticide") || lower.contains("fungicide")) {
+                category = "SPRAY_PHI"
+                titleWords.add(token)
+            } else if (lower.contains("urea") || lower.contains("fertilizer") || lower.contains("dap") || lower.contains("npk")) {
+                category = "FERTILIZER"
+                titleWords.add(token)
+            } else if (lower.contains("harvest") || lower.contains("crop") || lower.contains("yield")) {
+                category = "HARVEST"
+                titleWords.add(token)
+            } else if (lower.contains("bill") || lower.contains("payment") || lower.contains("cost")) {
+                category = "FARM_BILL"
+                titleWords.add(token)
+            } else if (lower.contains("tractor") || lower.contains("pump") || lower.contains("service") || lower.contains("repair")) {
+                category = "EQUIPMENT"
+                titleWords.add(token)
             } else {
                 titleWords.add(token)
             }
         }
-        val title = titleWords.joinToString(" ").ifBlank { "Untitled Task" }
-        return ParsedTask(title, amount, dueDate ?: LocalDate.now().toString())
+        val title = titleWords.joinToString(" ").ifBlank { "Farm Operation" }
+        return ParsedTask(title, amount, dueDate ?: LocalDate.now().toString(), category)
     }
 }
 
@@ -63,8 +80,9 @@ fun TasksScreen(
     var taskTitleInput by remember { mutableStateOf("") }
     var taskAmountInput by remember { mutableStateOf("") }
     var taskCurrencyInput by remember { mutableStateOf("USD") }
-    var taskCategoryInput by remember { mutableStateOf("BILL") }
+    var taskCategoryInput by remember { mutableStateOf("FIELD_OP") }
     var taskDueDateInput by remember { mutableStateOf(LocalDate.now().toString()) }
+    var smartAddInput by remember { mutableStateOf("") }
 
     val openTasks = remember(tasks) { tasks.filter { it.status == "OPEN" } }
     val totalMoneyDue = remember(openTasks) {
@@ -88,7 +106,7 @@ fun TasksScreen(
     Scaffold(
         floatingActionButton = {
             FloatingActionButton(onClick = { showAddDialog = true }) {
-                Icon(Icons.Default.Add, contentDescription = "Add Task")
+                Icon(Icons.Default.Add, contentDescription = "Add Farm Task")
             }
         }
     ) { padding ->
@@ -98,8 +116,8 @@ fun TasksScreen(
                 .padding(padding)
                 .padding(16.dp)
         ) {
-            Text("Due & Money Tasks", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text("Never miss a payment, renewal, or due date.", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Farm & Agriculture Tasks", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text("Never miss a field operation, spray PHI interval, fertilizer order, or farm bill.", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             Spacer(Modifier.height(12.dp))
 
@@ -118,7 +136,7 @@ fun TasksScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Total Pending Money Due", fontSize = 12.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Text("Pending Farm Expenses & Bills", fontSize = 12.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
                             Text("$$totalMoneyDue", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
                         }
                         Text("${openTasks.size} Pending", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -138,7 +156,7 @@ fun TasksScreen(
 
             if (filteredTasks.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No tasks found. Tap + to create one!", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("No agricultural tasks found. Tap + to add one!", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
                 LazyColumn(
@@ -147,10 +165,12 @@ fun TasksScreen(
                 ) {
                     items(filteredTasks, key = { it.id }) { task ->
                         val categoryIcon = when (task.category.uppercase()) {
-                            "BILL" -> "💳"
-                            "PAYMENT" -> "💸"
-                            "RENEWAL" -> "🔄"
-                            "WARRANTY" -> "🛡️"
+                            "FIELD_OP" -> "🚜"
+                            "SPRAY_PHI" -> "🛡️"
+                            "FERTILIZER" -> "🧪"
+                            "HARVEST" -> "🌾"
+                            "FARM_BILL" -> "💳"
+                            "EQUIPMENT" -> "🔧"
                             else -> "📋"
                         }
                         Card(
@@ -176,7 +196,7 @@ fun TasksScreen(
                                     Column {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Text(categoryIcon, fontSize = 16.sp)
-                                            Spacer(Modifier.width(4.dp))
+                                            Spacer(Modifier.width(6.dp))
                                             Text(
                                                 text = task.title,
                                                 fontWeight = FontWeight.Bold,
@@ -185,7 +205,7 @@ fun TasksScreen(
                                             )
                                         }
                                         Text(
-                                            text = "Due: ${task.dueDate ?: "No date"} • ${task.category}",
+                                            text = "Due: ${task.dueDate ?: "No date"} • ${task.category.replace("_", " ")}",
                                             fontSize = 12.sp,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -216,13 +236,38 @@ fun TasksScreen(
     if (showAddDialog) {
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
-            title = { Text("Create Due Task") },
+            title = { Text("Create Farm & Agri Task") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Quick Smart Add (Type phrase e.g. 'Order Urea 500 due tomorrow')", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = smartAddInput,
+                            onValueChange = { smartAddInput = it },
+                            label = { Text("Smart Add Phrase") },
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(
+                            onClick = {
+                                if (smartAddInput.isNotBlank()) {
+                                    val p = SmartAddParser.parse(smartAddInput)
+                                    taskTitleInput = p.title
+                                    if (p.amount != null) taskAmountInput = p.amount
+                                    if (p.dueDate != null) taskDueDateInput = p.dueDate
+                                    taskCategoryInput = p.category
+                                }
+                            }
+                        ) {
+                            Text("Parse")
+                        }
+                    }
+
+                    HorizontalDivider(Modifier.padding(vertical = 4.dp))
+
                     OutlinedTextField(
                         value = taskTitleInput,
                         onValueChange = { taskTitleInput = it },
-                        label = { Text("Title (e.g. Internet Bill)") },
+                        label = { Text("Operation Title (e.g. Irrigate North Field)") },
                         modifier = Modifier.fillMaxWidth()
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -240,16 +285,29 @@ fun TasksScreen(
                             modifier = Modifier.width(90.dp)
                         )
                     }
-                    Text("Category", style = MaterialTheme.typography.labelLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        listOf("BILL", "PAYMENT", "RENEWAL", "WARRANTY", "TASK").forEach { cat ->
-                            FilterChip(
-                                selected = taskCategoryInput == cat,
-                                onClick = { taskCategoryInput = cat },
-                                label = { Text(cat, fontSize = 10.sp) }
-                            )
+
+                    Text("Agri Category", style = MaterialTheme.typography.labelLarge)
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            listOf("FIELD_OP" to "🚜 Field", "SPRAY_PHI" to "🛡️ Spray", "FERTILIZER" to "🧪 Fertilizer").forEach { (cat, label) ->
+                                FilterChip(
+                                    selected = taskCategoryInput == cat,
+                                    onClick = { taskCategoryInput = cat },
+                                    label = { Text(label, fontSize = 10.sp) }
+                                )
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            listOf("HARVEST" to "🌾 Harvest", "FARM_BILL" to "💳 Bill", "EQUIPMENT" to "🔧 Service").forEach { (cat, label) ->
+                                FilterChip(
+                                    selected = taskCategoryInput == cat,
+                                    onClick = { taskCategoryInput = cat },
+                                    label = { Text(label, fontSize = 10.sp) }
+                                )
+                            }
                         }
                     }
+
                     OutlinedTextField(
                         value = taskDueDateInput,
                         onValueChange = { taskDueDateInput = it },
@@ -268,15 +326,16 @@ fun TasksScreen(
                                 currency = taskCurrencyInput,
                                 category = taskCategoryInput,
                                 dueDate = taskDueDateInput,
-                                source = "Manual"
+                                source = "Farm Tasks"
                             )
                         )
                         taskTitleInput = ""
                         taskAmountInput = ""
+                        smartAddInput = ""
                         showAddDialog = false
                     }
                 }) {
-                    Text("Save Task")
+                    Text("Save Farm Task")
                 }
             },
             dismissButton = {
