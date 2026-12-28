@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Cal Pro</string>
+    <string name="widget_last_history_description">Shows recent calculation history and latest result.</string>
+    <string name="widget_todo_tasks_description">Shows upcoming due and money tasks.</string>
+</resources>
