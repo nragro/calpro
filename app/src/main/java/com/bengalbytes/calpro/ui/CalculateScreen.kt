@@ -2,9 +2,12 @@ package com.bengalbytes.calpro.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -31,17 +34,21 @@ import com.bengalbytes.calpro.security.SecurityManager
 fun CalculateScreen(
     tapeEntries: List<TapeEntryEntity>,
     onSaveTapeEntry: (String, String) -> Unit,
+    textFieldValue: TextFieldValue,
+    onTextFieldValueChange: (TextFieldValue) -> Unit,
+    selectedMode: String,
+    onSelectedModeChange: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var textFieldValue by remember { mutableStateOf(TextFieldValue("")) }
-    var selectedMode by remember { mutableStateOf("Basic") }
     var showCopySheet by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
     val expression = textFieldValue.text
+    // Preview only: typing "x = 5" must not store x until "=" is pressed.
     val liveResult = remember(expression) {
-        if (expression.isBlank()) null else CalEngine.evaluateOrNull(expression)
+        if (expression.isBlank()) null else CalEngine.previewOrNull(expression)
     }
+    val lastAnswer = remember(expression) { CalEngine.previewOrNull("_") }
 
     val insertTextAtCursor: (String) -> Unit = { insertStr ->
         val text = textFieldValue.text
@@ -50,7 +57,7 @@ fun CalculateScreen(
         val end = selection.end.coerceIn(0, text.length)
         val newText = text.substring(0, start) + insertStr + text.substring(end)
         val newCursor = start + insertStr.length
-        textFieldValue = TextFieldValue(text = newText, selection = TextRange(newCursor))
+        onTextFieldValueChange(TextFieldValue(text = newText, selection = TextRange(newCursor)))
     }
 
     val deleteAtCursor: () -> Unit = {
@@ -61,22 +68,28 @@ fun CalculateScreen(
 
         if (start != end) {
             val newText = text.substring(0, start) + text.substring(end)
-            textFieldValue = TextFieldValue(text = newText, selection = TextRange(start))
+            onTextFieldValueChange(TextFieldValue(text = newText, selection = TextRange(start)))
         } else if (start > 0) {
             val newText = text.substring(0, start - 1) + text.substring(start)
-            textFieldValue = TextFieldValue(text = newText, selection = TextRange(start - 1))
+            onTextFieldValueChange(TextFieldValue(text = newText, selection = TextRange(start - 1)))
         }
     }
 
     val handleKey: (String) -> Unit = { key ->
         when (key) {
-            "AC" -> textFieldValue = TextFieldValue("")
+            "AC" -> onTextFieldValueChange(TextFieldValue(""))
             "⌫" -> deleteAtCursor()
             "=" -> {
-                val res = liveResult
-                if (!res.isNullOrBlank() && expression.isNotBlank()) {
-                    onSaveTapeEntry(expression, res)
-                    textFieldValue = TextFieldValue(text = res, selection = TextRange(res.length))
+                if (expression.isNotBlank()) {
+                    // Commit on "=" so variables and the ANS value are remembered.
+                    val committed = CalEngine.evaluate(expression)
+                        .getOrNull()
+                        ?.formatDisplay()
+                    val res = committed ?: liveResult
+                    if (!res.isNullOrBlank()) {
+                        onSaveTapeEntry(expression, res)
+                        onTextFieldValueChange(TextFieldValue(text = res, selection = TextRange(res.length)))
+                    }
                 }
             }
             "÷" -> insertTextAtCursor(" / ")
@@ -112,13 +125,36 @@ fun CalculateScreen(
             .fillMaxSize()
             .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
-        // Tape Scratchpad area (Top 40%)
+        // Tape scratchpad. Tap a row to reuse its result; newest is at the bottom.
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
             reverseLayout = true
         ) {
+            if (tapeEntries.isEmpty()) {
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            "Nothing on the tape yet",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "Press = to keep a calculation here. Tap any row to reuse its result.",
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                        )
+                    }
+                }
+            }
             items(tapeEntries) { entry ->
                 Row(
                     modifier = Modifier
@@ -131,75 +167,126 @@ fun CalculateScreen(
                     Text(
                         text = entry.expression,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                        fontSize = 15.sp
+                        fontSize = 15.sp,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1
                     )
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         text = entry.result,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 17.sp
+                        fontSize = 17.sp,
+                        style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }
             }
         }
 
-        // Live Interactive Display Area with Editable Cursor
-        Column(
+        // Live, editable display.
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 4.dp)
-                .pointerInput(Unit) {
-                    detectHorizontalDragGestures { _, dragAmount ->
-                        if (dragAmount < -20 && textFieldValue.text.isNotEmpty()) {
-                            deleteAtCursor()
-                        }
-                    }
-                },
-            horizontalAlignment = Alignment.End
+                .padding(vertical = 4.dp),
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
         ) {
-            BasicTextField(
-                value = textFieldValue,
-                onValueChange = { textFieldValue = it },
-                readOnly = true,
-                textStyle = TextStyle(
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.End
-                ),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                singleLine = false,
-                maxLines = 2,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(Modifier.height(2.dp))
-
-            Text(
-                text = liveResult ?: "",
-                fontSize = 42.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.End,
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable {
-                        if (liveResult != null) showCopySheet = true
-                    }
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .pointerInput(Unit) {
+                        detectHorizontalDragGestures { _, dragAmount ->
+                            if (dragAmount < -20 && textFieldValue.text.isNotEmpty()) {
+                                deleteAtCursor()
+                            }
+                        }
+                    },
+                horizontalAlignment = Alignment.End
+            ) {
+                BasicTextField(
+                    value = textFieldValue,
+                    onValueChange = onTextFieldValueChange,
+                    readOnly = true,
+                    textStyle = TextStyle(
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.End,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    singleLine = false,
+                    maxLines = 2,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(Modifier.height(2.dp))
+
+                Text(
+                    text = liveResult ?: " ",
+                    fontSize = 42.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.End,
+                    style = TextStyle(fontFeatureSettings = "tnum"),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = liveResult != null) {
+                            if (liveResult != null) showCopySheet = true
+                        }
+                )
+
+                if (lastAnswer != null && expression.isNotBlank() && lastAnswer != liveResult) {
+                    Text(
+                        text = "ANS $lastAnswer",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(6.dp))
+
+        // Quick insert keys for the things people forget how to type.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            AssistChip(
+                onClick = { insertTextAtCursor("_") },
+                label = { Text("ANS") }
+            )
+            AssistChip(
+                onClick = { insertTextAtCursor("%") },
+                label = { Text("%") }
+            )
+            AssistChip(
+                onClick = { insertTextAtCursor("π") },
+                label = { Text("π") }
+            )
+            AssistChip(
+                onClick = { insertTextAtCursor("^2") },
+                label = { Text("x²") }
+            )
+            AssistChip(
+                onClick = { insertTextAtCursor(" in ") },
+                label = { Text("convert (in)") }
             )
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
 
-        // Mode Strip
         ModeStrip(
             selectedMode = selectedMode,
             modes = listOf("Basic", "Scientific"),
-            onModeSelected = { selectedMode = it }
+            onModeSelected = onSelectedModeChange
         )
 
         Spacer(Modifier.height(8.dp))
 
-        // Keypad Grid with proper 5-row button proportions
         Column(
             verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.fillMaxWidth()
@@ -233,14 +320,14 @@ fun CalculateScreen(
     if (showCopySheet && liveResult != null) {
         AlertDialog(
             onDismissRequest = { showCopySheet = false },
-            title = { Text("Copy Result") },
+            title = { Text("Copy result") },
             text = { Text("Value: $liveResult") },
             confirmButton = {
                 TextButton(onClick = {
                     SecurityManager.copyToClipboard(context, "Calculation Result", liveResult)
                     showCopySheet = false
                 }) {
-                    Text("Copy Plain")
+                    Text("Copy plain")
                 }
             },
             dismissButton = {

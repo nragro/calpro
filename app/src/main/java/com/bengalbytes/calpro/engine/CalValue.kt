@@ -10,7 +10,7 @@ import java.time.format.DateTimeFormatter
 sealed interface CalValue {
     data class Number(val value: BigDecimal, val fraction: Rational? = null) : CalValue {
         override fun formatDisplay(): String {
-            return value.stripTrailingZeros().toPlainString()
+            return formatNumber(value)
         }
 
         fun formatAsFraction(): String {
@@ -24,7 +24,7 @@ sealed interface CalValue {
 
     data class Quantity(val value: BigDecimal, val unit: UnitRef) : CalValue {
         override fun formatDisplay(): String {
-            val numStr = value.stripTrailingZeros().toPlainString()
+            val numStr = formatNumber(value)
             return "$numStr ${unit.symbol}"
         }
     }
@@ -47,6 +47,30 @@ sealed interface CalValue {
     }
 
     fun formatDisplay(): String
+
+    companion object {
+        /**
+         * Display formatting: exact terminating decimals are shown in full,
+         * repeating results (e.g. 1/3) are rounded to 12 decimal places so the
+         * display stays readable, and extreme magnitudes use scientific form.
+         */
+        fun formatNumber(value: BigDecimal): String {
+            val stripped = value.stripTrailingZeros()
+            if (stripped.compareTo(BigDecimal.ZERO) == 0) return "0"
+            val abs = stripped.abs()
+            val huge = abs.compareTo(BigDecimal("1E+15")) >= 0
+            val tiny = abs.compareTo(BigDecimal("1E-10")) < 0
+            if (huge || tiny) {
+                return stripped.toEngineeringString()
+            }
+            val rounded = if (stripped.scale() > 12) {
+                stripped.setScale(12, RoundingMode.HALF_UP).stripTrailingZeros()
+            } else {
+                stripped
+            }
+            return rounded.toPlainString()
+        }
+    }
 }
 
 data class Rational(val numerator: BigInteger, val denominator: BigInteger) {
